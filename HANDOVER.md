@@ -11,7 +11,7 @@
 
 ### Prerequisites
 - **Node.js `22.x`** (`engines.node: "22.x"`)
-- **Chrome / Chromium / Edge** (for local Playwright E2E portal tests; auto-detected by [tests/portals-e2e.test.js](file:///C:/Users/ifsab/Desktop/poppy/tests/portals-e2e.test.js))
+- **Chrome / Chromium / Edge** (for local Playwright E2E portal tests; auto-detected by [tests/portals-e2e.test.js](./tests/portals-e2e.test.js))
 
 ### Clean Reproducible Setup
 ```bash

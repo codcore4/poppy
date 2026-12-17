@@ -28,7 +28,7 @@ function passwordMatches(password, saved) {
   return timingSafeEqual(scryptSync(password, salt, 64), Buffer.from(encoded, 'hex'));
 }
 
-export async function createAuth(db, env, sendEmail = createMailer(env)) {
+export async function createAuth(db, env, sendEmail = createMailer(env), pilotJoin = null) {
   const codeKey = env.POPPY_SETUP_TOKEN || randomBytes(32);
   const codeHash = (email, code) => createHmac('sha256', codeKey).update(email + ':' + code).digest('hex');
   await db.exec(`
@@ -102,7 +102,7 @@ export async function createAuth(db, env, sendEmail = createMailer(env)) {
   router.get('/config', async (_req, res, next) => {
     try {
       const office = await one('SELECT id FROM users WHERE email=?', String(env.POPPY_OFFICE_EMAIL || '').trim().toLowerCase());
-      res.json({ production: secure, emailDelivery: Boolean(sendEmail), officeReady: Boolean(office), officeEmail: String(env.POPPY_OFFICE_EMAIL || '').trim().toLowerCase() });
+      res.json({ production: secure, emailDelivery: Boolean(sendEmail), pilotInvitations: Boolean(pilotJoin), officeReady: Boolean(office), officeEmail: String(env.POPPY_OFFICE_EMAIL || '').trim().toLowerCase() });
     } catch (error) { next(error); }
   });
   router.post('/office-link', requireUser, requireOffice, async (req, res, next) => {
@@ -227,6 +227,25 @@ export async function createAuth(db, env, sendEmail = createMailer(env)) {
       });
       res.json({ user: await issueSession(res, user), ...(assignment ? {role:assignment.role} : {}) });
     } catch (error) { next(error); }
+  });
+  if (pilotJoin) router.post('/pilot-join', async (req, res, next) => {
+    try {
+      if (!throttle(req)) return res.status(429).json({error:'Please try again later.'});
+      const email = String(req.body?.email || '').trim().toLowerCase();
+      const handle = String(req.body?.handle || '').trim().toLowerCase();
+      const {password, code} = req.body || {};
+      if (!EMAIL.test(email) || email.length > 254 || isOffice({email}) || !USERNAME.test(handle) ||
+          typeof password !== 'string' || password.length < 12 || password.length > 200 ||
+          typeof code !== 'string' || !/^[A-Za-z0-9_-]{32}$/.test(code)) {
+        return res.status(400).json({error:'Enter your invited email, a username and a password of at least 12 characters.'});
+      }
+      const user = {id:randomUUID(),email,handle};
+      const membership = await pilotJoin(user, code, () => passwordHash(password));
+      res.status(201).set('Cache-Control','no-store').json({...membership,user:await issueSession(res,user,true)});
+    } catch (error) {
+      if (error.code === '23505') return res.status(409).json({error:'This email or username already has an account. Use your existing password or choose a different username.'});
+      next(error);
+    }
   });
   router.post('/email/start', async (req, res) => {
     const email = String(req.body?.email || '').trim().toLowerCase();

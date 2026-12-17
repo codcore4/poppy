@@ -14,6 +14,14 @@ test('a paired worker receives their offer and callback using the Android API, a
   await applyMigrations(pg,{targetEnv:'local'});
   await seedDualOrganizationFixtures(pg);
   const a=SYNTHETIC_SEED_IDS.orgAlpha;
+  // The shared fixtures have fixed dates. Keep the existing visit out of the
+  // follow-up queue until this test explicitly makes its own appointment due.
+  await pg.query(
+    "UPDATE public.appointments SET starts_at=now()+interval '7 days',ends_at=now()+interval '7 days 1 hour' WHERE contractor_id=$1 AND status='confirmed'",
+    [a.contractor1Id]);
+  await pg.query(
+    "UPDATE public.contractor_availability SET starts_at=now()+interval '2 days',ends_at=now()+interval '2 days 4 hours' WHERE contractor_id=$1 AND status='available'",
+    [a.contractor1Id]);
   const {app,db}=await createApp({APP_ENV:'local',DB_PATH:':memory:'},{serverless:true,openDatabase,postgresExecutor:pg});
   const server=app.listen(0,'127.0.0.1');
   await new Promise(done=>server.once('listening',done));

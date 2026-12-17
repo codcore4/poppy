@@ -26,6 +26,7 @@ import {
   createPoppyInngestServeMiddleware
 } from '../src/dispatch/router.ts';
 import { createPortalRouter } from '../src/portal/router.ts';
+import { acceptPortalInvite } from '../src/portal/service.ts';
 import { PortalRealtimeHub } from '../src/portal/realtime-hub.ts';
 import { createClosureRouter } from '../src/closure/router.ts';
 import { createPrivacyRouter } from '../src/privacy/router.ts';
@@ -79,7 +80,15 @@ app.use(apiRateLimiter.middleware);
 app.use(express.json({ limit: '6mb' }));
 
 const sendEmail = createMailer(env);
-const auth = await createAuth(db, env, sendEmail);
+const pilotJoin = foundation.config.appEnv === 'staging' && env.POPPY_INTERNAL_PORTAL_JOIN === 'true' && postgresExecutor
+  ? (user, code, hashPassword) => acceptPortalInvite(postgresExecutor, user, code, false, {
+    organizationSlug: 'poppy-internal-pilot',
+    createIdentity: async tx => {
+      await tx.query('INSERT INTO poppy_worker_app.users(id,email,handle,password_hash) VALUES($1,$2,$3,$4)',
+        [user.id,user.email,user.handle,hashPassword()]);
+    }
+  }) : null;
+const auth = await createAuth(db, env, sendEmail, pilotJoin);
 const hooks = {};
 const ops = await createPoppyOps(db, auth, env, hooks);
 const nativeWorkers = await createNativeWorkers(db, auth, env, hooks);

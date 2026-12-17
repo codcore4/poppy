@@ -38,7 +38,7 @@
 
 ## 3. Implemented Data Subject Rights (DSAR) & Retention Tooling
 
-Implemented in Migration `0009` ([20261129000900_gdpr_dsar_and_security_hardening.sql](file:///C:/Users/ifsab/Desktop/poppy/supabase/migrations/20261129000900_gdpr_dsar_and_security_hardening.sql)) and [src/privacy/](file:///C:/Users/ifsab/Desktop/poppy/src/privacy/router.ts), verified by [tests/gdpr-privacy-backup.test.js](file:///C:/Users/ifsab/Desktop/poppy/tests/gdpr-privacy-backup.test.js):
+Implemented in Migration `0009` ([20261129000900_gdpr_dsar_and_security_hardening.sql](./supabase/migrations/20261129000900_gdpr_dsar_and_security_hardening.sql)) and [src/privacy/](./src/privacy/router.ts), verified by [tests/gdpr-privacy-backup.test.js](./tests/gdpr-privacy-backup.test.js):
 
 1. **Right of Access & Data Portability (GDPR Art. 15 / Art. 20):**
    - Endpoint: `POST /api/privacy/dsar/export` -> RPC `public.export_user_personal_data_atomic(...)`

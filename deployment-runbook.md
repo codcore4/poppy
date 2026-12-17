@@ -26,10 +26,10 @@
 
 ## 2. Environment Separation Rules (Zero Secret Printing)
 
-Use [.env.staging.example](file:///C:/Users/ifsab/Desktop/poppy/.env.staging.example) for staging and [.env.production.example](file:///C:/Users/ifsab/Desktop/poppy/.env.production.example) for production.
+Use [.env.staging.example](./.env.staging.example) for staging and [.env.production.example](./.env.production.example) for production.
 
 - **Strict Credential Isolation:** Staging and Production MUST use separate `DATABASE_URL`, `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `GEMINI_API_KEY`, `INNGEST_EVENT_KEY`, `INNGEST_SIGNING_KEY`, `VOICE_GATEWAY_SIGNING_SECRET`, and `POPPY_SETUP_TOKEN`.
-- **Safe Defaults Enforced by [src/config/env.ts](file:///C:/Users/ifsab/Desktop/poppy/src/config/env.ts):**
+- **Safe Defaults Enforced by [src/config/env.ts](./src/config/env.ts):**
   - `FEATURE_CUSTOMER_ACCESS=false` (hard-blocked unless `APP_ENV=production` AND `COMMERCIAL_HOSTING_VERIFIED=true`)
   - `FEATURE_FINANCE_MODULE=false` (hard-blocked per owner scope directive)
   - `FEATURE_DEMO_FIXTURES=false` in production (plus DB trigger `trg_memberships_demo_isolation`)

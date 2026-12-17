@@ -7,7 +7,7 @@
   <title>Poppy · Customer Portal (DE/EN)</title>
   <link rel="icon" href="/poppy-icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/poppy-portal.css">
-  <script type="module" src="/poppy-portal-app.js"></script>
+  <script type="module" src="/poppy-portal-app.js?v=pilot-invites"></script>
 </head>
 <body>
   <a class="skip-link" id="skipLink" href="#portalMain">Zum Hauptinhalt springen</a>
@@ -38,6 +38,11 @@
         <label id="authPasswordWrap" class="form-label" hidden>
           <span id="authPasswordLbl">Passwort</span>
           <input id="authPassword" class="field-input" type="password" autocomplete="current-password">
+        </label>
+        <label id="pilotHandleField" class="form-label" hidden>
+          <span id="pilotHandleLabel">Username</span>
+          <input id="pilotHandle" class="field-input" autocomplete="username" autocapitalize="none" pattern="[a-z0-9_]{3,24}" maxlength="24">
+          <small id="pilotHandleHelp">Choose a username to create your account. If you already have an account, leave it blank and use your existing password.</small>
         </label>
         <button id="authStartBtn" class="btn-primary" type="submit">Anmeldecode anfordern</button>
       </form>

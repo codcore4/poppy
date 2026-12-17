@@ -6,6 +6,7 @@ import type {
   NotificationPreferenceRow,
   OrganizationInviteRow,
   PostgresExecutor,
+  PostgresQueryClient,
   QueryResultRow,
   SupportedLanguage
 } from '../db/types.ts';
@@ -1132,19 +1133,27 @@ export async function createManagerInvite(
   return { invite, inviteCode: rawCode };
 }
 
-export async function acceptPortalInvite(executor: PostgresExecutor, user: { id: string; email: string; handle: string }, code: string, allowDemo: boolean) {
+export async function acceptPortalInvite(
+  executor: PostgresExecutor,
+  user: { id: string; email: string; handle: string },
+  code: string,
+  allowDemo: boolean,
+  options?: { organizationSlug: string; createIdentity: (tx: PostgresQueryClient) => Promise<void> }
+) {
   const invalid = () => Object.assign(new Error('This invitation is unavailable for this account.'), { status: 403 });
   const digest = createHash('sha256').update(code).digest('hex');
   return executor.transaction(async tx => {
     const { rows } = await tx.query<OrganizationInviteRow & { is_demo: boolean }>(
       `SELECT i.*, o.is_demo FROM public.organization_invites i JOIN public.organizations o ON o.id=i.organization_id
        WHERE i.token_hash=$1 AND i.email=$2 AND i.status='pending' AND i.expires_at>now()
+       AND ($3::text IS NULL OR o.slug=$3)
        AND EXISTS (SELECT 1 FROM public.memberships m WHERE m.organization_id=i.organization_id
          AND m.user_id=i.invited_by_user_id AND m.role IN ('manager','owner') AND m.status='active')
-       FOR UPDATE OF i`, [digest, user.email.toLowerCase()]
+       FOR UPDATE OF i`, [digest, user.email.toLowerCase(), options?.organizationSlug ?? null]
     );
     const invite = rows[0];
     if (!invite || (invite.is_demo && !allowDemo)) throw invalid();
+    if (options) await options.createIdentity(tx);
     await tx.query(`INSERT INTO public.profiles(id,email,username,full_name,is_demo_account)
       VALUES ($1,$2,$3,$3,$4) ON CONFLICT DO NOTHING`, [user.id, user.email, user.handle, invite.is_demo]);
     const profile = await tx.query('SELECT id FROM public.profiles WHERE id=$1 AND email=$2 AND is_active=true', [user.id, user.email]);

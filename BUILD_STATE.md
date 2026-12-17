@@ -125,4 +125,4 @@ The desktop configuration holds existing pilot credentials. The new hosted backe
 
 ## 5. Next Action for Owner
 
-Follow [deployment-runbook.md](file:///C:/Users/ifsab/Desktop/poppy/deployment-runbook.md) and [HANDOVER.md](file:///C:/Users/ifsab/Desktop/poppy/HANDOVER.md) once staging credentials, commercial hosting plans, and legal/DPO sign-off are ready. Do **not** onboard customers on Vercel Hobby or while any Go/No-Go gate (G4–G9) remains open.
+Follow [deployment-runbook.md](./deployment-runbook.md) and [HANDOVER.md](./HANDOVER.md) once staging credentials, commercial hosting plans, and legal/DPO sign-off are ready. Do **not** onboard customers on Vercel Hobby or while any Go/No-Go gate (G4–G9) remains open.

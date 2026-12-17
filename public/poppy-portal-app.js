@@ -67,12 +67,16 @@ function clearMutationBanner() {
 const inviteCode = new URLSearchParams(location.hash.slice(1)).get('invite');
 let selectedOrg = new URLSearchParams(location.search).get('org');
 const usePassword = () => state.authConfig.production && !state.authConfig.emailDelivery;
+const pilotInviteOpen = () => state.authConfig.pilotInvitations && /^[A-Za-z0-9_-]{32}$/.test(inviteCode || '') && location.hash !== '';
+function selectInvitedOrganization(id) {
+  selectedOrg = id;
+  history.replaceState(null, '', location.pathname + '?org=' + encodeURIComponent(id));
+}
 async function portalSessionAfterLogin() {
   if (inviteCode && new URLSearchParams(location.hash.slice(1)).has('invite')) {
     const accepted = await apiJson('/api/portal/invites/accept', { method: 'POST', body: JSON.stringify({ code: inviteCode }) });
     if (!accepted.ok) return accepted;
-    selectedOrg = accepted.data.organizationId;
-    history.replaceState(null, '', location.pathname + '?org=' + encodeURIComponent(selectedOrg));
+    selectInvitedOrganization(accepted.data.organizationId);
   }
   return apiJson('/api/portal/session');
 }
@@ -1830,6 +1834,12 @@ function showSignInView(errorMsg = '') {
   $('authView').hidden = false;
   $('authPasswordWrap').hidden = !usePassword();
   applyStaticLabels();
+  $('pilotHandleField').hidden = !pilotInviteOpen();
+  $('pilotHandleLabel').textContent = state.lang === 'de' ? 'Benutzername' : 'Username';
+  $('pilotHandleHelp').textContent = state.lang === 'de'
+    ? 'Wählen Sie einen Benutzernamen und ein Passwort mit mindestens 12 Zeichen. Wenn Sie bereits ein Konto haben, lassen Sie den Benutzernamen leer und verwenden Sie Ihr bisheriges Passwort.'
+    : 'Choose a username and a password with at least 12 characters. If you already have an account, leave the username blank and use your existing password.';
+  if (pilotInviteOpen()) $('authStartBtn').textContent = state.lang === 'de' ? 'Einladung annehmen' : 'Accept invitation';
   const errBox = $('authError');
   if (errorMsg) {
     errBox.hidden = false;
@@ -1883,6 +1893,18 @@ async function bootstrap() {
   $('authStartForm').addEventListener('submit', async (e) => {
     e.preventDefault();
     const email = $('authEmail').value.trim().toLowerCase();
+    const handle = $('pilotHandle').value.trim();
+    if (pilotInviteOpen() && handle) {
+      const res = await apiJson('/api/auth/pilot-join', {
+        method: 'POST',
+        body: JSON.stringify({ email, handle, password: $('authPassword').value, code: inviteCode })
+      });
+      if (!res.ok) return showSignInView(res.data.error || 'The invitation could not be accepted.');
+      selectInvitedOrganization(res.data.organizationId);
+      const sess = await apiJson('/api/portal/session');
+      if (!sess.ok) return showSignInView(sess.data.error || 'Portal access denied.');
+      return enterAuthenticatedPortal(sess.data);
+    }
     if (usePassword()) {
       const res = await apiJson('/api/auth/password', {
         method: 'POST',
